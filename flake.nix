@@ -39,6 +39,11 @@
           inherit sources;
         };
 
+      # `programs.t3code.{enable,channel,...}`; see modules/t3code.nix.
+      nixosModules.default = import ./modules/t3code.nix { inherit sources; } "nixos";
+      darwinModules.default = import ./modules/t3code.nix { inherit sources; } "darwin";
+      homeModules.default = import ./modules/t3code.nix { inherit sources; } "homeManager";
+
       packages = forAllSystems (
         pkgs:
         let
@@ -63,6 +68,16 @@
           update-script = pkgs.runCommand "update-script-shellcheck" {
             nativeBuildInputs = [ pkgs.shellcheck ];
           } "shellcheck ${./scripts/update.sh} && touch $out";
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          modules = import ./checks/modules.nix {
+            inherit
+              pkgs
+              nixpkgs
+              self
+              sources
+              ;
+          };
         }
       );
 

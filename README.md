@@ -18,12 +18,14 @@ alternatives with the same command names, so install one channel of each package
 
 ## Use
 
+Try it without installing anything:
+
 ```sh
 nix run github:Supergamer1337/t3-nix                    # t3, stable
 nix run github:Supergamer1337/t3-nix#t3code-desktop-nightly
 ```
 
-As a flake input:
+### NixOS module
 
 ```nix
 {
@@ -32,15 +34,45 @@ As a flake input:
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  # then, in a NixOS or home-manager module:
-  environment.systemPackages = [
-    inputs.t3-nix.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop-nightly
-  ];
+  outputs = { nixpkgs, t3-nix, ... }: {
+    nixosConfigurations.my-machine = nixpkgs.lib.nixosSystem {
+      modules = [
+        t3-nix.nixosModules.default
+        {
+          programs.t3code = {
+            enable = true;
+            channel = "nightly"; # or "stable" (the default)
+            # desktop.enable = false; # on headless machines: just the `t3` CLI and server
+          };
+        }
+      ];
+    };
+  };
 }
 ```
 
-Or apply `inputs.t3-nix.overlays.default` and use `pkgs.t3code`, `pkgs.t3code-desktop-nightly`
-and so on. Run `nix flake update t3-nix` to pick up new releases.
+| Option                                    | Default    | Meaning                                                   |
+| ----------------------------------------- | ---------- | --------------------------------------------------------- |
+| `programs.t3code.enable`                  | `false`    | Install T3 Code                                           |
+| `programs.t3code.channel`                 | `"stable"` | `"stable"` or `"nightly"`                                 |
+| `programs.t3code.cli.enable`              | `true`     | Install `t3`                                              |
+| `programs.t3code.desktop.enable`          | `true`     | Install `t3code-desktop`                                  |
+| `programs.t3code.providerPackages`        | `[ ]`      | Extra programs on T3 Code's PATH, such as agent CLIs      |
+| `programs.t3code.package`, `desktopPackage` | per channel | Override the packages entirely                        |
+| `programs.t3code.previewBrowser.enable`   | `true`     | NixOS only: enable nix-ld so page previews work (see below) |
+
+The same module is available for home-manager (`t3-nix.homeModules.default`, which installs into
+`home.packages`) and nix-darwin (`t3-nix.darwinModules.default`). Both lack `previewBrowser`,
+because nix-ld is a system-level setting.
+
+Run `nix flake update t3-nix` to pick up new releases. Every update is its own commit, so
+`github:Supergamer1337/t3-nix/<rev>` pins any earlier version.
+
+### Packages and overlay
+
+Without the module, use `t3-nix.packages.${system}.t3code-desktop-nightly` and so on directly. Or
+apply `t3-nix.overlays.default` and use `pkgs.t3code`, `pkgs.t3code-nightly`, and so on. Both the
+module and the overlay build from your own `pkgs`, so they follow your nixpkgs.
 
 While this repository is private, Nix needs a GitHub token to fetch it. Set
 `access-tokens = github.com=<token>` in `nix.conf`, but keep the token out of the world-readable Nix
@@ -97,10 +129,13 @@ All of these use `--set-default`, so your own environment overrides them:
 
 - **Built from upstream's binaries, not compiled from source.** The trade-off is that new releases
   arrive within the hour instead of days later.
-- **Headless browser for previews.** The CLI downloads upstream's pinned Chrome headless shell into
-  `~/.t3/tools` on first use, as it does everywhere else. On NixOS that needs `programs.nix-ld`.
-  llm-agents.nix swaps in nixpkgs' Playwright headless shell instead, which is currently
-  156.0.8078.4: older than the 156.0.8078.70 minimum that upstream's source calls safe.
+- **Headless browser for previews.** T3 Code downloads upstream's pinned Chrome headless shell into
+  `~/.t3/tools` on first use, as it does on every platform. That binary needs nix-ld on NixOS.
+  - The NixOS module's `previewBrowser.enable` (on by default) turns on `programs.nix-ld` and
+    adds the 17 libraries the browser links against.
+  - Without the module, enable nix-ld yourself.
+  - llm-agents.nix swaps in nixpkgs' Playwright headless shell instead. That build is currently
+    156.0.8078.4, older than the 156.0.8078.70 minimum that upstream's source calls safe.
 - **No agent CLIs on the wrapper's PATH by default.** See
   [Agent CLIs on PATH](#agent-clis-on-path) to add them.
 - **Untested on macOS.** The macOS packages evaluate, but CI only builds Linux x86_64.
