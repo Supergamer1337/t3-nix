@@ -167,17 +167,6 @@ All of these use `--set-default`, so your own environment overrides them:
   [Agent CLIs on PATH](#agent-clis-on-path) to add them.
 - **Linux only.** aarch64-linux evaluates in CI, but only x86_64-linux is built there.
 
-## Binary cache (optional)
-
-The packages are mostly downloads plus a patchelf pass, so a cache saves little. If you want one
-anyway, create a [Cachix](https://cachix.org) cache, then on this repository:
-
-1. Set the variable `CACHIX_NAME`.
-2. Set the secret `CACHIX_AUTH_TOKEN`.
-
-Both workflows then push what they build. Add the cache to your `nix.settings.substituters` and
-`trusted-public-keys`.
-
 ## Development
 
 `direnv allow` (or `nix develop`) gives you `curl`, `jq`, `shellcheck` and `nixfmt`.
