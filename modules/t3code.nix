@@ -51,16 +51,34 @@ in
       '';
     };
 
-    cli.enable = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Whether to install the `t3` CLI and server.";
+    cli = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Whether to install the `t3` CLI and server.";
+      };
+
+      package = mkOption {
+        type = types.package;
+        default = pick "t3code";
+        defaultText = literalExpression "t3code or t3code-nightly, per `channel`, `previewBrowser` and `providerPackages`";
+        description = "The CLI package to install.";
+      };
     };
 
-    desktop.enable = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Whether to install the desktop app (`t3code-desktop`). Turn it off on headless machines.";
+    desktop = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Whether to install the desktop app (`t3code-desktop`). Turn it off on headless machines.";
+      };
+
+      package = mkOption {
+        type = types.package;
+        default = pick "t3code-desktop";
+        defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly, per `channel`, `previewBrowser` and `providerPackages`";
+        description = "The desktop app package to install.";
+      };
     };
 
     previewBrowser.enable = mkOption {
@@ -78,20 +96,6 @@ in
       example = literalExpression "with pkgs; [ codex claude-code ]";
       description = "Programs to put on T3 Code's PATH, such as agent CLIs.";
     };
-
-    package = mkOption {
-      type = types.package;
-      default = pick "t3code";
-      defaultText = literalExpression "t3code or t3code-nightly, per `channel`, `previewBrowser` and `providerPackages`";
-      description = "The CLI package to install.";
-    };
-
-    desktopPackage = mkOption {
-      type = types.package;
-      default = pick "t3code-desktop";
-      defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly, per `channel`, `previewBrowser` and `providerPackages`";
-      description = "The desktop app package to install.";
-    };
   };
 
   config = mkIf cfg.enable (
@@ -106,6 +110,6 @@ in
           "environment"
           "systemPackages"
         ]
-    ) (optional cfg.cli.enable cfg.package ++ optional cfg.desktop.enable cfg.desktopPackage)
+    ) (optional cfg.cli.enable cfg.cli.package ++ optional cfg.desktop.enable cfg.desktop.package)
   );
 }
