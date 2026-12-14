@@ -1,5 +1,5 @@
-# Evaluates the NixOS, nix-darwin and home-manager modules, without building anything, and checks
-# that each installs the right packages. Failures surface during `nix flake check --no-build`.
+# Evaluates the NixOS and home-manager modules, without building anything, and checks that each
+# installs the right packages. Failures surface during `nix flake check --no-build`.
 {
   pkgs,
   nixpkgs,
@@ -30,52 +30,49 @@ let
       ];
     }).config;
 
-  # home-manager and nix-darwin aren't inputs, so declare just the option the module sets.
-  stubbed =
-    module: class: path: config:
+  # home-manager isn't an input, so declare just the option the module sets.
+  home =
     (lib.evalModules {
-      inherit class;
+      class = "homeManager";
       modules = [
-        module
+        self.homeModules.default
         {
           config._module.args.pkgs = pkgs;
-          options = lib.setAttrByPath path (
-            lib.mkOption {
-              type = lib.types.listOf lib.types.package;
-              default = [ ];
-            }
-          );
+          options.home.packages = lib.mkOption {
+            type = lib.types.listOf lib.types.package;
+            default = [ ];
+          };
         }
-        { programs.t3code = config; }
+        {
+          programs.t3code = {
+            enable = true;
+            desktop.enable = false;
+            previewBrowser.enable = false;
+          };
+        }
       ];
     }).config;
 
-  home = stubbed self.homeModules.default "homeManager" [ "home" "packages" ] {
-    enable = true;
-    desktop.enable = false;
-  };
-  darwin = stubbed self.darwinModules.default "darwin" [ "environment" "systemPackages" ] {
-    enable = true;
-    cli.enable = false;
-  };
-
-  t3Names = packages: lib.filter (lib.hasPrefix "t3code") (map (p: p.name) packages);
+  t3Packages = lib.filter (p: lib.hasPrefix "t3code" p.name);
+  names = map (p: p.name);
   expect =
     what: actual: expected:
     lib.assertMsg (
       actual == expected
     ) "${what}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
+
+  nixosT3 = t3Packages nixos.environment.systemPackages;
+  homeT3 = t3Packages home.home.packages;
 in
-assert expect "NixOS, nightly" (t3Names nixos.environment.systemPackages) [
+assert expect "NixOS, nightly" (names nixosT3) [
   "t3code-nightly-${sources.nightly.version}"
   "t3code-desktop-nightly-${sources.nightly.version}"
 ];
-assert expect "NixOS enables nix-ld for previews" nixos.programs.nix-ld.enable true;
-assert expect "NixOS gives nix-ld NSS" (lib.elem pkgs.nss nixos.programs.nix-ld.libraries) true;
-assert expect "home-manager, CLI only" (t3Names home.home.packages) [
-  "t3code-${sources.stable.version}"
+assert expect "NixOS bundles the preview browser" (map (p: p.previewBrowser != null) nixosT3) [
+  true
+  true
 ];
-assert expect "nix-darwin, desktop only" (t3Names darwin.environment.systemPackages) [
-  "t3code-desktop-${sources.stable.version}"
-];
+assert expect "NixOS leaves nix-ld alone" nixos.programs.nix-ld.enable false;
+assert expect "home-manager, CLI only" (names homeT3) [ "t3code-${sources.stable.version}" ];
+assert expect "home-manager, preview browser off" (map (p: p.previewBrowser) homeT3) [ null ];
 pkgs.writeText "t3-nix-module-checks" "ok\n"

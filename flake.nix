@@ -8,11 +8,10 @@
     let
       inherit (nixpkgs) lib;
 
-      # The systems upstream publishes both a CLI and a desktop build for.
+      # Linux systems upstream publishes both a CLI and a desktop build for.
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "aarch64-darwin"
       ];
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
@@ -41,7 +40,6 @@
 
       # `programs.t3code.{enable,channel,...}`; see modules/t3code.nix.
       nixosModules.default = import ./modules/t3code.nix { inherit sources; } "nixos";
-      darwinModules.default = import ./modules/t3code.nix { inherit sources; } "darwin";
       homeModules.default = import ./modules/t3code.nix { inherit sources; } "homeManager";
 
       packages = forAllSystems (
@@ -68,8 +66,7 @@
           update-script = pkgs.runCommand "update-script-shellcheck" {
             nativeBuildInputs = [ pkgs.shellcheck ];
           } "shellcheck ${./scripts/update.sh} && touch $out";
-        }
-        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+
           modules = import ./checks/modules.nix {
             inherit
               pkgs

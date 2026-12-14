@@ -11,13 +11,11 @@
 def wanted($v): {
   cli: {
     "x86_64-linux": "t3-\($v)-linux-x64.tar.gz",
-    "aarch64-linux": "t3-\($v)-linux-arm64.tar.gz",
-    "aarch64-darwin": "t3-\($v)-darwin-arm64.tar.gz"
+    "aarch64-linux": "t3-\($v)-linux-arm64.tar.gz"
   },
   desktop: {
     "x86_64-linux": "T3-Code-\($v)-amd64.deb",
-    "aarch64-linux": "T3-Code-\($v)-arm64.deb",
-    "aarch64-darwin": "T3-Code-\($v)-arm64.zip"
+    "aarch64-linux": "T3-Code-\($v)-arm64.deb"
   }
 };
 

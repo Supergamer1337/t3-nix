@@ -1,13 +1,13 @@
 # The `t3` CLI/server, repackaged from upstream's prebuilt release tarball.
 #
 # The tarball holds `t3` (a Node single-executable app with RUNPATH $ORIGIN/lib), the web client,
-# native node addons and the resource monitor. On Linux everything is patched with autoPatchelf.
+# native node addons and the resource monitor; all of it is patched with autoPatchelf.
 {
   lib,
   stdenv,
   fetchurl,
   autoPatchelfHook,
-  makeBinaryWrapper,
+  makeShellWrapper,
   installShellFiles,
   vulkan-loader,
 
@@ -17,6 +17,10 @@
 
   # Extra programs on t3's PATH, such as agent CLIs (codex, claude-code, ...).
   providerPackages ? [ ],
+
+  # The headless Chrome for page previews (./preview-browser.nix). With null, T3 Code downloads
+  # it on first use instead, and that download only runs with nix-ld.
+  previewBrowser ? null,
 }:
 
 let
@@ -32,12 +36,12 @@ stdenv.mkDerivation {
   strictDeps = true;
 
   nativeBuildInputs = [
-    makeBinaryWrapper
+    autoPatchelfHook
+    makeShellWrapper
     installShellFiles
-  ]
-  ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
+  ];
 
-  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+  buildInputs = [
     stdenv.cc.cc.lib
     vulkan-loader # transcribe-cpp GPU backend
   ];
@@ -53,12 +57,11 @@ stdenv.mkDerivation {
     mkdir -p "$out/libexec/t3code" "$out/bin"
     cp -r . "$out/libexec/t3code"
 
-    ${lib.optionalString stdenv.hostPlatform.isLinux ''
-      # musl builds of native addons can't link against glibc; Node loads the gnu ones.
-      find "$out/libexec/t3code/node_modules" -name '*musl*' -prune -exec rm -rf {} +
-    ''}
+    # musl builds of native addons can't link against glibc; Node loads the gnu ones.
+    find "$out/libexec/t3code/node_modules" -name '*musl*' -prune -exec rm -rf {} +
 
-    makeWrapper "$out/libexec/t3code/t3" "$out/bin/t3" \
+    makeShellWrapper "$out/libexec/t3code/t3" "$out/bin/t3" \
+      ${lib.optionalString (previewBrowser != null) "--run ${previewBrowser.link}"} \
       ${
         lib.optionalString (providerPackages != [ ]) "--prefix PATH : ${lib.makeBinPath providerPackages}"
       } \
@@ -69,15 +72,14 @@ stdenv.mkDerivation {
 
   # Patch explicitly, so the completions below can run the patched binary.
   dontAutoPatchelf = true;
-  postFixup =
-    lib.optionalString stdenv.hostPlatform.isLinux ''
-      autoPatchelf -- "$out"
-    ''
-    + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
-      for shell in bash fish zsh; do
-        installShellCompletion --cmd t3 --"$shell" <(HOME="$TMPDIR" "$out/bin/t3" --completions "$shell")
-      done
-    '';
+  postFixup = ''
+    autoPatchelf -- "$out"
+  ''
+  + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
+    for shell in bash fish zsh; do
+      installShellCompletion --cmd t3 --"$shell" <(HOME="$TMPDIR" "$out/bin/t3" --completions "$shell")
+    done
+  '';
 
   # `t3 --version` loads the embedded app, so it catches a binary that patching broke.
   doInstallCheck = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
@@ -93,7 +95,7 @@ stdenv.mkDerivation {
   '';
 
   passthru = {
-    inherit channel providerPackages;
+    inherit channel providerPackages previewBrowser;
     inherit (source) tag;
   };
 

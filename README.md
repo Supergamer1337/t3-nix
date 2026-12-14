@@ -13,8 +13,11 @@ every hour. When a new release appears, it builds the new packages and commits t
 | `t3code-nightly`         | `t3` CLI and server, nightly      | `t3`                          |
 | `t3code-desktop-nightly` | Desktop app, nightly              | `t3code-desktop`              |
 
-Systems: `x86_64-linux`, `aarch64-linux`, `aarch64-darwin`. Upstream ships stable and nightly as
-alternatives with the same command names, so install one channel of each package, not both.
+Systems: `x86_64-linux` and `aarch64-linux`. Upstream ships stable and nightly as alternatives
+with the same command names, so install one channel of each package, not both.
+
+Page previews work out of the box, with no nix-ld needed. See
+[Preview browser](#preview-browser).
 
 ## Use
 
@@ -57,13 +60,12 @@ nix run github:Supergamer1337/t3-nix#t3code-desktop-nightly
 | `programs.t3code.channel`                 | `"stable"` | `"stable"` or `"nightly"`                                 |
 | `programs.t3code.cli.enable`              | `true`     | Install `t3`                                              |
 | `programs.t3code.desktop.enable`          | `true`     | Install `t3code-desktop`                                  |
+| `programs.t3code.previewBrowser.enable`   | `true`     | Bundle the headless Chrome used for page previews (see [Preview browser](#preview-browser)) |
 | `programs.t3code.providerPackages`        | `[ ]`      | Extra programs on T3 Code's PATH, such as agent CLIs      |
 | `programs.t3code.package`, `desktopPackage` | per channel | Override the packages entirely                        |
-| `programs.t3code.previewBrowser.enable`   | `true`     | NixOS only: enable nix-ld so page previews work (see below) |
 
-The same module is available for home-manager (`t3-nix.homeModules.default`, which installs into
-`home.packages`) and nix-darwin (`t3-nix.darwinModules.default`). Both lack `previewBrowser`,
-because nix-ld is a system-level setting.
+The same module is available for home-manager as `t3-nix.homeModules.default`. It takes the same
+options and installs into `home.packages`.
 
 Run `nix flake update t3-nix` to pick up new releases. Every update is its own commit, so
 `github:Supergamer1337/t3-nix/<rev>` pins any earlier version.
@@ -91,20 +93,49 @@ t3code-desktop.override {
 }
 ```
 
+With the module, set `programs.t3code.providerPackages` instead.
+
+### Preview browser
+
+For page previews, T3 Code runs a Chrome for Testing headless shell. Each release pins the exact
+version and sha256 in its source, and T3 Code normally downloads that build into
+`~/.t3/tools/chrome-headless-shell/` on first use. On NixOS that download can't run without
+nix-ld.
+
+This flake packages that same pinned build (same version, same sha256) and patches it to run on
+NixOS. Each time `t3` or `t3code-desktop` starts, the wrapper symlinks the patched build to the
+path T3 Code checks:
+
+```
+${T3CODE_HOME:-~/.t3}/tools/chrome-headless-shell/<platform>/<version>
+```
+
+T3 Code then treats the browser as installed and never downloads it. The wrapper never replaces a
+real directory already at that path.
+
+To opt out, set `programs.t3code.previewBrowser.enable = false`, or use
+`t3code.override { previewBrowser = null; }`. T3 Code then downloads the browser itself, which
+needs `programs.nix-ld`.
+
 ## How it works
 
 - **Binaries, not source builds.** The packages repackage upstream's release artifacts:
   - `t3` comes from the `t3-<version>-<platform>.tar.gz` CLI tarball, a Node single-executable app
     with its native addons.
-  - The desktop app comes from the `.deb` on Linux, and from the signed `.app` zip on macOS.
-  - On Linux everything is patched with `autoPatchelf`. Electron runs directly, not inside an
-    AppImage sandbox, so `sudo` and the host environment keep working in the app's terminals.
+  - The desktop app comes from the `.deb`.
+  - Everything is patched with `autoPatchelf`. Electron runs directly, not inside an AppImage
+    sandbox, so `sudo` and the host environment keep working in the app's terminals.
 
   An update only needs each asset's URL and sha256, and GitHub publishes those in the release
   metadata. That is why updates don't break on pnpm or cargo hash changes.
-- **[`sources.json`](sources.json)** pins one release per channel. It is generated, so don't edit
-  it by hand. [`scripts/update.sh`](scripts/update.sh) rewrites it from the GitHub API and picks the
-  newest release whose assets have all finished uploading. Run it yourself with `nix run .#update`.
+- **[`sources.json`](sources.json)** pins one release per channel, plus that release's preview
+  browser. It is generated, so don't edit it by hand.
+  - [`scripts/update.sh`](scripts/update.sh) rewrites it from the GitHub API, picking the newest
+    release whose assets have all finished uploading.
+  - It reads the browser pin from that release's `PreviewBrowser.ts`. If upstream ever moves the
+    pin, the update still goes through, without a bundled browser, and the workflow run shows a
+    warning.
+  - Run it yourself with `nix run .#update`.
 - **[`.github/workflows/update.yml`](.github/workflows/update.yml)** runs hourly at :23:
   - When nothing is new, it stops after a few seconds without installing Nix.
   - When something is new, it evaluates every system, builds the changed packages on
@@ -122,23 +153,19 @@ All of these use `--set-default`, so your own environment overrides them:
 - `T3CODE_TELEMETRY_ENABLED=false`, as in llm-agents.nix.
 - `T3CODE_DISABLE_AUTO_UPDATE=true` for the desktop app. It cannot update itself inside the Nix
   store, and the `.deb` build would otherwise offer to run `dpkg`.
-- `T3CODE_DESKTOP_LAUNCHER_PATH` points at the wrapper on Linux, so the `t3code://` URL handler
-  starts the wrapped app.
+- `T3CODE_DESKTOP_LAUNCHER_PATH` points at the wrapper, so the `t3code://` URL handler starts the
+  wrapped app.
 
 ### Differences from llm-agents.nix
 
 - **Built from upstream's binaries, not compiled from source.** The trade-off is that new releases
   arrive within the hour instead of days later.
-- **Headless browser for previews.** T3 Code downloads upstream's pinned Chrome headless shell into
-  `~/.t3/tools` on first use, as it does on every platform. That binary needs nix-ld on NixOS.
-  - The NixOS module's `previewBrowser.enable` (on by default) turns on `programs.nix-ld` and
-    adds the 17 libraries the browser links against.
-  - Without the module, enable nix-ld yourself.
-  - llm-agents.nix swaps in nixpkgs' Playwright headless shell instead. That build is currently
-    156.0.8078.4, older than the 156.0.8078.70 minimum that upstream's source calls safe.
+- **The preview browser is the build upstream pins.** llm-agents.nix patches T3 Code to use
+  nixpkgs' Playwright headless shell instead. That build is currently 156.0.8078.4, older than the
+  156.0.8078.70 minimum that upstream's source calls safe.
 - **No agent CLIs on the wrapper's PATH by default.** See
   [Agent CLIs on PATH](#agent-clis-on-path) to add them.
-- **Untested on macOS.** The macOS packages evaluate, but CI only builds Linux x86_64.
+- **Linux only.** aarch64-linux evaluates in CI, but only x86_64-linux is built there.
 
 ## Binary cache (optional)
 

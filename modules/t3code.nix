@@ -1,9 +1,9 @@
-# `programs.t3code`: one module body for NixOS, nix-darwin and home-manager.
+# `programs.t3code`: one module body for NixOS and home-manager.
 #
 # Packages are built from the configuration's own `pkgs`, like the overlay, so they follow the
 # system's nixpkgs.
 { sources }:
-# "nixos", "darwin" or "homeManager".
+# "nixos" or "homeManager".
 class:
 
 {
@@ -16,10 +16,8 @@ class:
 let
   inherit (lib)
     literalExpression
-    mkDefault
     mkEnableOption
     mkIf
-    mkMerge
     mkOption
     optional
     optionalAttrs
@@ -29,48 +27,16 @@ let
   cfg = config.programs.t3code;
   t3 = import ../pkgs { inherit pkgs sources; };
 
-  # t3code / t3code-nightly, t3code-desktop / t3code-desktop-nightly
-  pick = name: t3.${name + lib.optionalString (cfg.channel != "stable") "-${cfg.channel}"};
-  withProviders =
-    package:
-    if cfg.providerPackages == [ ] then
-      package
-    else
-      package.override { inherit (cfg) providerPackages; };
-
-  packagesOption =
-    if class == "homeManager" then
-      [
-        "home"
-        "packages"
-      ]
-    else
-      [
-        "environment"
-        "systemPackages"
-      ];
-
-  # What upstream's downloaded chrome-headless-shell links against (its NEEDED entries).
-  previewBrowserLibraries = with pkgs; [
-    alsa-lib
-    at-spi2-core # libatk, libatk-bridge, libatspi
-    dbus
-    expat
-    glib
-    libgbm
-    libx11
-    libxcb
-    libxcomposite
-    libxdamage
-    libxext
-    libxfixes
-    libxkbcommon
-    libxrandr
-    nspr
-    nss
-    stdenv.cc.cc.lib
-    systemd # libudev
-  ];
+  # t3code / t3code-nightly, t3code-desktop / t3code-desktop-nightly, adjusted per the options.
+  pick =
+    name:
+    let
+      package = t3.${name + lib.optionalString (cfg.channel != "stable") "-${cfg.channel}"};
+    in
+    package.override (
+      optionalAttrs (cfg.providerPackages != [ ]) { inherit (cfg) providerPackages; }
+      // optionalAttrs (!cfg.previewBrowser.enable) { previewBrowser = null; }
+    );
 in
 {
   _class = class;
@@ -103,6 +69,16 @@ in
       description = "Whether to install the desktop app (`t3code-desktop`). Turn it off on headless machines.";
     };
 
+    previewBrowser.enable = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether to bundle the headless Chrome that T3 Code uses for page previews: the exact
+        build each release pins, patched to run on NixOS. When disabled, T3 Code downloads that
+        build itself on first use, which needs `programs.nix-ld` to run.
+      '';
+    };
+
     providerPackages = mkOption {
       type = types.listOf types.package;
       default = [ ];
@@ -115,40 +91,31 @@ in
 
     package = mkOption {
       type = types.package;
-      default = withProviders (pick "t3code");
-      defaultText = literalExpression "t3code or t3code-nightly, per `channel`, with `providerPackages`";
+      default = pick "t3code";
+      defaultText = literalExpression "t3code or t3code-nightly, per `channel`, `previewBrowser` and `providerPackages`";
       description = "The CLI package to install.";
     };
 
     desktopPackage = mkOption {
       type = types.package;
-      default = withProviders (pick "t3code-desktop");
-      defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly, per `channel`, with `providerPackages`";
+      default = pick "t3code-desktop";
+      defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly, per `channel`, `previewBrowser` and `providerPackages`";
       description = "The desktop app package to install.";
-    };
-  }
-  // optionalAttrs (class == "nixos") {
-    previewBrowser.enable = mkOption {
-      type = types.bool;
-      default = true;
-      description = ''
-        Whether to make page previews work. T3 Code downloads a pinned headless Chrome on first
-        use; this enables `programs.nix-ld` with the libraries that browser needs so it can run.
-      '';
     };
   };
 
-  config = mkIf cfg.enable (mkMerge [
-    (lib.setAttrByPath packagesOption (
-      optional cfg.cli.enable cfg.package ++ optional cfg.desktop.enable cfg.desktopPackage
-    ))
-    (optionalAttrs (class == "nixos") (
-      mkIf cfg.previewBrowser.enable {
-        programs.nix-ld = {
-          enable = mkDefault true;
-          libraries = previewBrowserLibraries;
-        };
-      }
-    ))
-  ]);
+  config = mkIf cfg.enable (
+    lib.setAttrByPath (
+      if class == "homeManager" then
+        [
+          "home"
+          "packages"
+        ]
+      else
+        [
+          "environment"
+          "systemPackages"
+        ]
+    ) (optional cfg.cli.enable cfg.package ++ optional cfg.desktop.enable cfg.desktopPackage)
+  );
 }
