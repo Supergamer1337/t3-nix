@@ -14,7 +14,7 @@ every hour. When a new release appears, it builds the new packages and commits t
 | `t3code-desktop-nightly` | Desktop app, nightly              | `t3code-desktop`              |
 
 Systems: `x86_64-linux` and `aarch64-linux`. Upstream ships stable and nightly as alternatives
-with the same command names, so install one channel of each package, not both.
+with the same command names, so install only one channel of each package.
 
 Page previews work out of the box, with no nix-ld needed. See
 [Preview browser](#preview-browser).
@@ -119,12 +119,12 @@ needs `programs.nix-ld`.
 
 ## How it works
 
-- **Binaries, not source builds.** The packages repackage upstream's release artifacts:
+- **Prebuilt binaries.** The packages repackage upstream's release artifacts:
   - `t3` comes from the `t3-<version>-<platform>.tar.gz` CLI tarball, a Node single-executable app
     with its native addons.
   - The desktop app comes from the `.deb`.
-  - Everything is patched with `autoPatchelf`. Electron runs directly, not inside an AppImage
-    sandbox, so `sudo` and the host environment keep working in the app's terminals.
+  - Everything is patched with `autoPatchelf`. Electron runs directly on the host, so `sudo` and
+    the host environment keep working in the app's terminals.
 
   An update only needs each asset's URL and sha256, and GitHub publishes those in the release
   metadata. That is why updates don't break on pnpm or cargo hash changes.
@@ -158,8 +158,8 @@ All of these use `--set-default`, so your own environment overrides them:
 
 ### Differences from llm-agents.nix
 
-- **Built from upstream's binaries, not compiled from source.** The trade-off is that new releases
-  arrive within the hour instead of days later.
+- **Built from upstream's binaries.** llm-agents.nix compiles from source, which is why its
+  updates can take days.
 - **The preview browser is the build upstream pins.** llm-agents.nix patches T3 Code to use
   nixpkgs' Playwright headless shell instead. That build is currently 156.0.8078.4, older than the
   156.0.8078.70 minimum that upstream's source calls safe.

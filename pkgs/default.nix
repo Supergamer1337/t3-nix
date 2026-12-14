@@ -1,10 +1,7 @@
-# Every package this flake provides, for one nixpkgs instance. Used by `packages`,
-# `overlays.default` and the modules.
 { pkgs, sources }:
 
 let
-  # The headless Chrome a channel's release pins for page previews, or null if its pin couldn't
-  # be read (then T3 Code downloads the browser itself, which needs nix-ld).
+  # The pin is null when update.sh could not read it from upstream
   previewBrowser =
     channel:
     let

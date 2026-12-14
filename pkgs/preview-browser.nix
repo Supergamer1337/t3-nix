@@ -1,8 +1,5 @@
-# The Chrome for Testing headless shell T3 Code uses for page previews: the exact build each
-# release pins (version and sha256 from its PreviewBrowser.ts), patched to run on NixOS.
-#
-# T3 Code would otherwise download that same build into ~/.t3/tools on first use, where it only
-# runs with nix-ld. The t3 and desktop wrappers link this package there instead (passthru.link).
+# T3 Code downloads this pinned build into ~/.t3/tools where it only runs with nix-ld.
+# The wrappers symlink this package there before T3 Code starts so it never downloads.
 {
   lib,
   stdenv,
@@ -28,15 +25,12 @@
   nspr,
   nss,
   systemd,
-
-  # A channel's `previewBrowser` entry from sources.json.
   source,
 }:
 
 let
   inherit (stdenv.hostPlatform) system;
   asset = source.${system} or (throw "t3code-preview-browser: no build pinned for ${system}");
-  # Chrome for Testing's platform names, which T3 Code also uses in its install path.
   platform =
     {
       x86_64-linux = "linux64";
@@ -58,10 +52,9 @@ stdenv.mkDerivation (finalAttrs: {
     patchelfUnstable
   ];
 
-  # Its NEEDED entries; it bundles ANGLE, SwiftShader and its own Vulkan loader.
   buildInputs = [
     alsa-lib
-    at-spi2-core # libatk, libatk-bridge, libatspi
+    at-spi2-core
     dbus
     expat
     glib
@@ -77,7 +70,7 @@ stdenv.mkDerivation (finalAttrs: {
     nspr
     nss
     stdenv.cc.cc.lib
-    systemd # libudev
+    systemd
   ];
 
   dontConfigure = true;
@@ -102,9 +95,6 @@ stdenv.mkDerivation (finalAttrs: {
     inherit platform;
     executable = "${finalAttrs.finalPackage}/libexec/chrome-headless-shell/chrome-headless-shell";
 
-    # Run by the wrappers before T3 Code starts: point the install path T3 Code checks,
-    # <home>/tools/chrome-headless-shell/<platform>/<version>, at this package. A real directory
-    # there (an earlier download) is left alone.
     link = writeShellScript "t3code-link-preview-browser" ''
       home=''${T3CODE_HOME:-''${HOME:+$HOME/.t3}}
       [ -n "$home" ] || exit 0

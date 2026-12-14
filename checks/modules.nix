@@ -1,5 +1,3 @@
-# Evaluates the NixOS and home-manager modules, without building anything, and checks that each
-# installs the right packages. Failures surface during `nix flake check --no-build`.
 {
   pkgs,
   nixpkgs,
@@ -30,7 +28,7 @@ let
       ];
     }).config;
 
-  # home-manager isn't an input, so declare just the option the module sets.
+  # home-manager is not an input so this declares the one option the module sets
   home =
     (lib.evalModules {
       class = "homeManager";

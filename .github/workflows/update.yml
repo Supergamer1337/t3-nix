@@ -1,15 +1,9 @@
-# Checks upstream for new T3 Code releases every hour. When a stable or nightly release
-# appeared, it builds the affected packages and commits the new sources.json to main, so main
-# only ever points at releases that build. Weekly it also bumps nixpkgs in flake.lock.
-#
-# A run with nothing new finishes in seconds without installing Nix.
 name: Update
 
 on:
   schedule:
-    # Hourly, away from the top of the hour when GitHub's scheduler is busiest.
+    # GitHub delays scheduled runs at the top of the hour
     - cron: "23 * * * *"
-    # Weekly nixpkgs bump (Mondays).
     - cron: "41 4 * * 1"
   workflow_dispatch:
     inputs:
@@ -46,7 +40,6 @@ jobs:
         run: |
           attrs=()
           if [[ $UPDATE_LOCK == true ]]; then
-            # New nixpkgs means every package changes.
             CHANNELS="stable nightly"
           fi
           for channel in $CHANNELS; do
@@ -73,15 +66,14 @@ jobs:
         env:
           ATTRS: ${{ steps.plan.outputs.attrs }}
         run: |
+          read -ra attrs <<<"$ATTRS"
           nix flake check --no-build --all-systems
-          # shellcheck disable=SC2086 # ATTRS is a space-separated list of flake attributes.
-          nix build --print-build-logs --no-link $ATTRS
+          nix build --print-build-logs --no-link "${attrs[@]}"
 
       - name: Commit and push
         if: steps.plan.outputs.attrs != ''
         env:
           SUMMARY: ${{ steps.sources.outputs.summary }}
-          UPDATE_LOCK: ${{ steps.plan.outputs.update-lock }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
@@ -91,14 +83,12 @@ jobs:
             exit 0
           fi
 
-          # e.g. "t3code: nightly 0.1.17-nightly.20261214.6183 -> 0.1.17-nightly.20261214.6195"
           changes=$SUMMARY
           if ! git diff --cached --quiet -- flake.lock; then
             changes=$(printf '%s\n%s' "$changes" "nixpkgs bump" | sed '/^$/d')
           fi
           git commit --message "t3code: $(paste -sd ';' - <<<"$changes" | sed 's/;/; /g')"
 
-          # Another push may have landed meanwhile; sources.json is only written here.
           for _ in 1 2 3; do
             git push origin HEAD:main && exit 0
             git pull --rebase origin main

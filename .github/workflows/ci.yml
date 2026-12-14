@@ -1,5 +1,3 @@
-# Checks hand-made changes: evaluates every system, then builds every package and the updater
-# check on x86_64-linux. The hourly update workflow builds its own changes before committing.
 name: CI
 
 on:

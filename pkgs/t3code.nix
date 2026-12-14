@@ -1,7 +1,3 @@
-# The `t3` CLI/server, repackaged from upstream's prebuilt release tarball.
-#
-# The tarball holds `t3` (a Node single-executable app with RUNPATH $ORIGIN/lib), the web client,
-# native node addons and the resource monitor; all of it is patched with autoPatchelf.
 {
   lib,
   stdenv,
@@ -10,16 +6,9 @@
   makeShellWrapper,
   installShellFiles,
   vulkan-loader,
-
-  # One channel entry from sources.json, and its name ("stable" or "nightly").
   source,
   channel,
-
-  # Extra programs on t3's PATH, such as agent CLIs (codex, claude-code, ...).
   providerPackages ? [ ],
-
-  # The headless Chrome for page previews (./preview-browser.nix). With null, T3 Code downloads
-  # it on first use instead, and that download only runs with nix-ld.
   previewBrowser ? null,
 }:
 
@@ -48,7 +37,6 @@ stdenv.mkDerivation {
 
   dontConfigure = true;
   dontBuild = true;
-  # Upstream ships t3 unstripped; leave the embedded app and native addons untouched.
   dontStrip = true;
 
   installPhase = ''
@@ -57,7 +45,7 @@ stdenv.mkDerivation {
     mkdir -p "$out/libexec/t3code" "$out/bin"
     cp -r . "$out/libexec/t3code"
 
-    # musl builds of native addons can't link against glibc; Node loads the gnu ones.
+    # autoPatchelf cannot satisfy the musl builds of native addons and Node never loads them
     find "$out/libexec/t3code/node_modules" -name '*musl*' -prune -exec rm -rf {} +
 
     makeShellWrapper "$out/libexec/t3code/t3" "$out/bin/t3" \
@@ -70,7 +58,7 @@ stdenv.mkDerivation {
     runHook postInstall
   '';
 
-  # Patch explicitly, so the completions below can run the patched binary.
+  # The autoPatchelf hook runs after postFixup but the completions need a patched t3
   dontAutoPatchelf = true;
   postFixup = ''
     autoPatchelf -- "$out"
@@ -81,7 +69,6 @@ stdenv.mkDerivation {
     done
   '';
 
-  # `t3 --version` loads the embedded app, so it catches a binary that patching broke.
   doInstallCheck = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
   installCheckPhase = ''
     runHook preInstallCheck

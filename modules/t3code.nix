@@ -1,9 +1,4 @@
-# `programs.t3code`: one module body for NixOS and home-manager.
-#
-# Packages are built from the configuration's own `pkgs`, like the overlay, so they follow the
-# system's nixpkgs.
 { sources }:
-# "nixos" or "homeManager".
 class:
 
 {
@@ -27,7 +22,6 @@ let
   cfg = config.programs.t3code;
   t3 = import ../pkgs { inherit pkgs sources; };
 
-  # t3code / t3code-nightly, t3code-desktop / t3code-desktop-nightly, adjusted per the options.
   pick =
     name:
     let
@@ -52,8 +46,8 @@ in
       ];
       default = "stable";
       description = ''
-        Upstream release channel to install. Both are kept within an hour of upstream. They
-        share command names (`t3`, `t3code-desktop`), so a machine gets one or the other.
+        Upstream release channel to install. Both channels use the same command names, so a
+        machine gets one or the other.
       '';
     };
 
@@ -73,9 +67,8 @@ in
       type = types.bool;
       default = true;
       description = ''
-        Whether to bundle the headless Chrome that T3 Code uses for page previews: the exact
-        build each release pins, patched to run on NixOS. When disabled, T3 Code downloads that
-        build itself on first use, which needs `programs.nix-ld` to run.
+        Whether to bundle the headless Chrome that T3 Code uses for page previews, patched to run
+        on NixOS. When disabled, T3 Code downloads it on first use and it only runs with nix-ld.
       '';
     };
 
@@ -83,10 +76,7 @@ in
       type = types.listOf types.package;
       default = [ ];
       example = literalExpression "with pkgs; [ codex claude-code ]";
-      description = ''
-        Programs to put on T3 Code's PATH, such as agent CLIs. Agents already on your PATH are
-        found without this.
-      '';
+      description = "Programs to put on T3 Code's PATH, such as agent CLIs.";
     };
 
     package = mkOption {

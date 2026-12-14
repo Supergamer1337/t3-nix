@@ -1,8 +1,5 @@
-# The T3 Code desktop app, repackaged from upstream's .deb.
-#
-# The bundled Electron and native helpers are patched with autoPatchelf and run directly, not
-# inside an AppImage sandbox, so `sudo` and the host environment keep working in the app's
-# terminals.
+# Built from the .deb because the AppImage runs in a bwrap sandbox where sudo fails
+# in the app's terminals
 {
   lib,
   stdenv,
@@ -12,8 +9,6 @@
   makeShellWrapper,
   wrapGAppsHook3,
   xdg-utils,
-
-  # Electron's runtime libraries, as in nixpkgs' electron-bin.
   alsa-lib,
   at-spi2-atk,
   at-spi2-core,
@@ -49,16 +44,9 @@
   pipewire,
   systemd,
   vulkan-loader,
-
-  # One channel entry from sources.json, and its name ("stable" or "nightly").
   source,
   channel,
-
-  # Extra programs on the app's PATH, such as agent CLIs (codex, claude-code, ...).
   providerPackages ? [ ],
-
-  # The headless Chrome for page previews (./preview-browser.nix). With null, T3 Code downloads
-  # it on first use instead, and that download only runs with nix-ld.
   previewBrowser ? null,
 }:
 
@@ -96,7 +84,7 @@ stdenv.mkDerivation {
     libdrm
     libgbm
     libnotify
-    libsecret # t3-browser-secret
+    libsecret
     libuuid
     libx11
     libxcb
@@ -117,7 +105,6 @@ stdenv.mkDerivation {
     vulkan-loader
   ];
 
-  # dlopen()ed at runtime, so autoPatchelf can't see them.
   runtimeDependencies = [
     (lib.getLib systemd)
     libGL
@@ -142,7 +129,7 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    # /opt/T3 Code (Beta) for stable, /opt/T3 Code (Nightly) for nightly.
+    # The app directory name differs between stable and nightly
     appDir=$(dirname "$(find opt -mindepth 2 -maxdepth 2 -name resources.pak -print -quit)")
     if [[ ! -x "$appDir/t3code" ]]; then
       echo "error: no t3code executable in the .deb's /opt app directory" >&2
@@ -153,11 +140,11 @@ stdenv.mkDerivation {
     mkdir -p "$out/libexec" "$out/bin"
     cp -r "$appDir" "$app"
 
-    # Needs setuid root, impossible in the store; Chromium uses user namespaces instead.
+    # The store cannot hold setuid binaries so Chromium uses user namespaces instead of chrome-sandbox
     rm -f "$app/chrome-sandbox"
-    # Use nixpkgs' Vulkan loader, as nixpkgs' Electron does.
+    # The bundled Vulkan loader cannot find GPU drivers on NixOS
     ln -sf ${lib.getLib vulkan-loader}/lib/libvulkan.so.1 "$app/libvulkan.so.1"
-    # musl builds of native addons can't link against glibc; Node loads the gnu ones.
+    # autoPatchelf cannot satisfy the musl builds of native addons and Node never loads them
     find "$app/resources" -name '*musl*' -prune -exec rm -rf {} +
 
     mkdir -p "$out/share"
@@ -170,10 +157,7 @@ stdenv.mkDerivation {
     runHook postInstall
   '';
 
-  # In preFixup, after wrapGAppsHook3 has collected gappsWrapperArgs:
-  # - telemetry off by default, as in llm-agents.nix;
-  # - no self-update into the read-only store (the .deb build would offer to run dpkg);
-  # - the t3code:// URL handler the app registers starts this wrapper, not bare Electron.
+  # T3CODE_DESKTOP_LAUNCHER_PATH makes the t3code:// handler the app registers start this wrapper
   preFixup = ''
     makeShellWrapper "$out/libexec/t3code-desktop/t3code" "$out/bin/t3code-desktop" \
       "''${gappsWrapperArgs[@]}" \

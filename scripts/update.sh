@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
-# Point sources.json at the newest complete upstream T3 Code releases (stable and nightly).
-#
-#   scripts/update.sh [path/to/sources.json]     (or: nix run .#update)
-#
-# Needs curl and jq. Set GITHUB_TOKEN to avoid GitHub's 60 requests/hour anonymous limit.
-# Prints one line per changed channel, such as "nightly 0.1.17-nightly.20261214.6183 ->
-# 0.1.17-nightly.20261214.6195", and nothing when already up to date. Under GitHub Actions it
-# also sets the step outputs `changed` (true/false), `channels` and `summary`.
+# shellcheck disable=SC2016
 set -euo pipefail
 
 repo=${T3CODE_UPSTREAM:-pingdotgg/t3code}
@@ -38,22 +31,19 @@ jq --null-input \
   --slurpfile current "$tmp/current.json" \
   --from-file "$here/update.jq" >"$tmp/new.json"
 
-# For page previews T3 Code downloads a Chrome for Testing headless shell, pinned by version and
-# per-platform sha256 in PreviewBrowser.ts. Record that pin so Nix can package the same build.
 warnings=()
 warn() {
   echo "warning: $*" >&2
   warnings+=("$*")
 }
 
-# Prints the previewBrowser entry for a release tag, or null when its pin can't be found.
 preview_browser() {
   local tag=$1 status pin
   status=$(curl --silent --show-error --location --retry 3 --retry-all-errors \
     --output "$tmp/PreviewBrowser.ts" --write-out '%{http_code}' \
     "https://raw.githubusercontent.com/$repo/$tag/apps/server/src/preview/PreviewBrowser.ts")
   if [[ $status == 404 ]]; then
-    warn "$tag has no apps/server/src/preview/PreviewBrowser.ts; its packages won't bundle a preview browser."
+    warn "$tag has no apps/server/src/preview/PreviewBrowser.ts. Its packages won't bundle a preview browser."
     echo null
     return
   elif [[ $status != 200 ]]; then
@@ -61,7 +51,6 @@ preview_browser() {
     return 1
   fi
 
-  # Lines: version, linux64 sha256, linux-arm64 sha256.
   mapfile -t pin < <(awk '
     /^export const VERSION = "/ { split($0, q, "\""); version = q[2] }
     /^ *"?(linux64|linux-arm64)"?: *\{/ { platform = $1; gsub(/[":{]/, "", platform) }
@@ -69,12 +58,11 @@ preview_browser() {
     END { print version; print sha["linux64"]; print sha["linux-arm64"] }
   ' "$tmp/PreviewBrowser.ts")
   if ! [[ ${pin[0]:-} =~ ^[0-9]+(\.[0-9]+){3}$ && ${pin[1]:-} =~ ^[0-9a-f]{64}$ && ${pin[2]:-} =~ ^[0-9a-f]{64}$ ]]; then
-    warn "Could not read the preview browser pin from $tag's PreviewBrowser.ts; its packages won't bundle a preview browser."
+    warn "Could not read the preview browser pin from $tag's PreviewBrowser.ts. Its packages won't bundle a preview browser."
     echo null
     return
   fi
 
-  # shellcheck disable=SC2016 # $v, $p, ... are jq variables.
   jq --null-input --arg v "${pin[0]}" --arg x64 "${pin[1]}" --arg arm64 "${pin[2]}" '
     def zip($p): "https://storage.googleapis.com/chrome-for-testing-public/\($v)/\($p)/chrome-headless-shell-\($p).zip";
     {
@@ -84,7 +72,6 @@ preview_browser() {
     }'
 }
 
-# A release keeps the entry already recorded for it; only new tags are fetched.
 for channel in stable nightly; do
   tag=$(jq --raw-output --arg c "$channel" '.[$c].tag' "$tmp/new.json")
   if jq --exit-status --arg c "$channel" --arg tag "$tag" \
@@ -107,8 +94,6 @@ if cmp --silent "$tmp/new.json" "$file"; then
   exit 0
 fi
 
-# One "<channel>\t<summary line>" row per channel whose entry changed.
-# shellcheck disable=SC2016 # $c, $old, ... are jq variables.
 changes=$(jq --null-input --raw-output \
   --slurpfile old "$tmp/current.json" --slurpfile new "$tmp/new.json" '
     ["stable", "nightly"][] as $c
