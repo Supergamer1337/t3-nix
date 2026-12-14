@@ -1,0 +1,115 @@
+# Checks upstream for new T3 Code releases every hour. When a stable or nightly release
+# appeared, it builds the affected packages and commits the new sources.json to main, so main
+# only ever points at releases that build. Weekly it also bumps nixpkgs in flake.lock.
+#
+# A run with nothing new finishes in seconds without installing Nix.
+name: Update
+
+on:
+  schedule:
+    # Hourly, away from the top of the hour when GitHub's scheduler is busiest.
+    - cron: "23 * * * *"
+    # Weekly nixpkgs bump (Mondays).
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      update-lock:
+        description: Also update flake.lock (nixpkgs)
+        type: boolean
+        default: false
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check upstream releases
+        id: sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/update.sh
+
+      - name: Decide what to rebuild
+        id: plan
+        env:
+          CHANNELS: ${{ steps.sources.outputs.channels }}
+          UPDATE_LOCK: ${{ github.event.schedule == '41 4 * * 1' || inputs.update-lock == true }}
+        run: |
+          attrs=()
+          if [[ $UPDATE_LOCK == true ]]; then
+            # New nixpkgs means every package changes.
+            CHANNELS="stable nightly"
+          fi
+          for channel in $CHANNELS; do
+            case $channel in
+              stable) attrs+=(.#t3code .#t3code-desktop) ;;
+              nightly) attrs+=(.#t3code-nightly .#t3code-desktop-nightly) ;;
+            esac
+          done
+          echo "update-lock=$UPDATE_LOCK" >>"$GITHUB_OUTPUT"
+          echo "attrs=${attrs[*]}" >>"$GITHUB_OUTPUT"
+
+      - name: Install Nix
+        if: steps.plan.outputs.attrs != ''
+        uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ github.token }}
+
+      # Opt-in binary cache: set the repository variable CACHIX_NAME and the secret
+      # CACHIX_AUTH_TOKEN, and every build below is pushed to that Cachix cache.
+      - name: Use Cachix
+        if: steps.plan.outputs.attrs != '' && vars.CACHIX_NAME != ''
+        uses: cachix/cachix-action@v18
+        with:
+          name: ${{ vars.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Update flake.lock
+        if: steps.plan.outputs.update-lock == 'true'
+        run: nix flake update
+
+      - name: Build
+        if: steps.plan.outputs.attrs != ''
+        env:
+          ATTRS: ${{ steps.plan.outputs.attrs }}
+        run: |
+          nix flake check --no-build --all-systems
+          # shellcheck disable=SC2086 # ATTRS is a space-separated list of flake attributes.
+          nix build --print-build-logs --no-link $ATTRS
+
+      - name: Commit and push
+        if: steps.plan.outputs.attrs != ''
+        env:
+          SUMMARY: ${{ steps.sources.outputs.summary }}
+          UPDATE_LOCK: ${{ steps.plan.outputs.update-lock }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add sources.json flake.lock
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+
+          # e.g. "t3code: nightly 0.1.17-nightly.20261214.6183 -> 0.1.17-nightly.20261214.6195"
+          changes=$SUMMARY
+          if ! git diff --cached --quiet -- flake.lock; then
+            changes=$(printf '%s\n%s' "$changes" "nixpkgs bump" | sed '/^$/d')
+          fi
+          git commit --message "t3code: $(paste -sd ';' - <<<"$changes" | sed 's/;/; /g')"
+
+          # Another push may have landed meanwhile; sources.json is only written here.
+          for _ in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

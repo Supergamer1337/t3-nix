@@ -1,0 +1,43 @@
+# Checks hand-made changes: evaluates every system, then builds every package and the updater
+# check on x86_64-linux. The hourly update workflow builds its own changes before committing.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Use Cachix
+        if: vars.CACHIX_NAME != ''
+        uses: cachix/cachix-action@v18
+        with:
+          name: ${{ vars.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Evaluate all systems
+        run: nix flake check --no-build --all-systems
+
+      - name: Check formatting
+        run: nix fmt -- --ci
+
+      - name: Build
+        run: nix flake check --print-build-logs
