@@ -45,10 +45,7 @@ in
         "nightly"
       ];
       default = "stable";
-      description = ''
-        Upstream release channel to install. Both channels use the same command names, so a
-        machine gets one or the other.
-      '';
+      description = "The release channel to install.";
     };
 
     cli = {
@@ -61,8 +58,8 @@ in
       package = mkOption {
         type = types.package;
         default = pick "t3code";
-        defaultText = literalExpression "t3code or t3code-nightly, per `channel`, `previewBrowser` and `providerPackages`";
-        description = "The CLI package to install.";
+        defaultText = literalExpression "t3code or t3code-nightly with `previewBrowser` and `providerPackages` applied";
+        description = "The package that provides `t3`.";
       };
     };
 
@@ -70,14 +67,14 @@ in
       enable = mkOption {
         type = types.bool;
         default = true;
-        description = "Whether to install the desktop app (`t3code-desktop`). Turn it off on headless machines.";
+        description = "Whether to install the desktop app.";
       };
 
       package = mkOption {
         type = types.package;
         default = pick "t3code-desktop";
-        defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly, per `channel`, `previewBrowser` and `providerPackages`";
-        description = "The desktop app package to install.";
+        defaultText = literalExpression "t3code-desktop or t3code-desktop-nightly with `previewBrowser` and `providerPackages` applied";
+        description = "The package that provides the desktop app.";
       };
     };
 
@@ -85,8 +82,8 @@ in
       type = types.bool;
       default = true;
       description = ''
-        Whether to bundle the headless Chrome that T3 Code uses for page previews, patched to run
-        on NixOS. When disabled, T3 Code downloads it on first use and it only runs with nix-ld.
+        Whether to provide the headless browser T3 Code uses for page previews. Without it T3 Code
+        downloads its own, which needs nix-ld.
       '';
     };
 

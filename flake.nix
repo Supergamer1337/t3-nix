@@ -64,14 +64,23 @@
             nativeBuildInputs = [ pkgs.shellcheck ];
           } "shellcheck ${./scripts/update.sh} && touch $out";
 
-          modules = import ./checks/modules.nix {
-            inherit
-              pkgs
-              nixpkgs
-              self
-              sources
-              ;
-          };
+          # nix flake check never evaluates the module itself
+          module =
+            let
+              nixos = nixpkgs.lib.nixosSystem {
+                modules = [
+                  self.nixosModules.default
+                  {
+                    nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
+                    programs.t3code = {
+                      enable = true;
+                      channel = "nightly";
+                    };
+                  }
+                ];
+              };
+            in
+            pkgs.writeText "t3-nix-module" (toString (map (p: p.name) nixos.config.environment.systemPackages));
         }
       );
 

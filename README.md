@@ -54,16 +54,16 @@ nix run github:Supergamer1337/t3-nix#t3code-desktop-nightly
 }
 ```
 
-| Option                                  | Default     | Meaning                                                    |
-| --------------------------------------- | ----------- | ---------------------------------------------------------- |
-| `programs.t3code.enable`                | `false`     | Install T3 Code                                            |
-| `programs.t3code.channel`               | `"stable"`  | `"stable"` or `"nightly"`                                  |
-| `programs.t3code.cli.enable`            | `true`      | Install `t3`                                               |
-| `programs.t3code.cli.package`           | per channel | The `t3` package. A package you set here is used as is     |
-| `programs.t3code.desktop.enable`        | `true`      | Install `t3code-desktop`                                   |
-| `programs.t3code.desktop.package`       | per channel | The desktop package. A package you set here is used as is |
-| `programs.t3code.previewBrowser.enable` | `true`      | Bundle the headless Chrome T3 Code uses for page previews (see [Preview browser](#preview-browser)) |
-| `programs.t3code.providerPackages`      | `[ ]`       | Extra programs on T3 Code's PATH, such as agent CLIs       |
+| Option                                  | Default     | Meaning                                                      |
+| --------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `programs.t3code.enable`                | `false`     | Install T3 Code                                              |
+| `programs.t3code.channel`               | `"stable"`  | The release channel, `"stable"` or `"nightly"`               |
+| `programs.t3code.cli.enable`            | `true`      | Install `t3`                                                 |
+| `programs.t3code.cli.package`           | per channel | The package that provides `t3`                               |
+| `programs.t3code.desktop.enable`        | `true`      | Install the desktop app                                      |
+| `programs.t3code.desktop.package`       | per channel | The package that provides the desktop app                    |
+| `programs.t3code.previewBrowser.enable` | `true`      | Provide the browser for page previews, so they work without nix-ld (see [Preview browser](#preview-browser)) |
+| `programs.t3code.providerPackages`      | `[ ]`       | Programs on T3 Code's PATH, such as agent CLIs               |
 
 The same module is available for home-manager as `t3-nix.homeModules.default`. It takes the same
 options and installs into `home.packages`.
