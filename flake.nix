@@ -72,6 +72,7 @@
                   self.nixosModules.default
                   {
                     nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
+                    system.stateVersion = lib.trivial.release;
                     programs.t3code = {
                       enable = true;
                       channel = "nightly";
