@@ -1,0 +1,74 @@
+{
+  "stable": {
+    "version": "0.1.16",
+    "tag": "v0.1.16",
+    "published": "2026-12-12T12:02:00Z",
+    "cli": {
+      "x86_64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/t3-0.1.16-linux-x64.tar.gz",
+        "sha256": "f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/t3-0.1.16-linux-arm64.tar.gz",
+        "sha256": "44663d582c950774ef9fb1507349d96102dd3e71f5b728a88e20acf67b447c04"
+      }
+    },
+    "desktop": {
+      "x86_64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/T3-Code-0.1.16-amd64.deb",
+        "sha256": "fc49ad36be5d7d101bf8ef78ef0bb34ac64593d3222f21379a828e0f43a278ba"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/T3-Code-0.1.16-arm64.deb",
+        "sha256": "8d07e211d4c777689455994c23e0ec146b27d56ab443ed2c314d9d7436922492"
+      }
+    },
+    "previewBrowser": {
+      "version": "158.0.8127.88",
+      "x86_64-linux": {
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux64/chrome-headless-shell-linux64.zip",
+        "sha256": "63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b"
+      },
+      "aarch64-linux": {
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux-arm64/chrome-headless-shell-linux-arm64.zip",
+        "sha256": "9f89b7ef6574e4bbf6ddda9f17f1fab5626e93d6f7d852653232d0d3554df975"
+      }
+    }
+  },
+  "nightly": {
+    "version": "0.1.17-nightly.20261214.6195",
+    "tag": "v0.1.17-nightly.20261214.6195",
+    "published": "2026-12-14T07:41:39Z",
+    "cli": {
+      "x86_64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.17-nightly.20261214.6195/t3-0.1.17-nightly.20261214.6195-linux-x64.tar.gz",
+        "sha256": "b0d2dad8ecad1f7e90794494cabcf5cfcd330af92be538ffeea363d3baf1ac07"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.17-nightly.20261214.6195/t3-0.1.17-nightly.20261214.6195-linux-arm64.tar.gz",
+        "sha256": "ebbebc25521cde9bce06700c221efa91647eb05f867e94ca9d71fd186ce9fb04"
+      }
+    },
+    "desktop": {
+      "x86_64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.17-nightly.20261214.6195/T3-Code-0.1.17-nightly.20261214.6195-amd64.deb",
+        "sha256": "444a30a76f9ee15668e7640fbe1172edfb615f12034948b3478afb259afd1f65"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.17-nightly.20261214.6195/T3-Code-0.1.17-nightly.20261214.6195-arm64.deb",
+        "sha256": "6891d6b4f930b7a3085923b669b632294b20edb758a398068e496c1a5a7c71b0"
+      }
+    },
+    "previewBrowser": {
+      "version": "158.0.8127.88",
+      "x86_64-linux": {
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux64/chrome-headless-shell-linux64.zip",
+        "sha256": "63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b"
+      },
+      "aarch64-linux": {
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux-arm64/chrome-headless-shell-linux-arm64.zip",
+        "sha256": "9f89b7ef6574e4bbf6ddda9f17f1fab5626e93d6f7d852653232d0d3554df975"
+      }
+    }
+  }
+}
