@@ -1,7 +1,6 @@
 {
   sources,
   packages,
-  binaryCache,
 }:
 class:
 
@@ -115,41 +114,18 @@ in
     };
   };
 
-  # Home Manager can only write nix.conf when nix.package is set, and the daemon ignores
-  # substituters from untrusted users, so only the NixOS module offers this
-  options.programs.t3code.binaryCache = lib.optionalAttrs (class == "nixos") {
-    enable = mkOption {
-      type = types.bool;
-      default = cfg.pinnedNixpkgs;
-      defaultText = literalExpression "config.programs.t3code.pinnedNixpkgs";
-      description = ''
-        Whether to add the t3-nix binary cache to `nix.settings`. Nix reads it from the rebuild after
-        the one that adds it.
-      '';
-    };
-  };
-
   config = mkIf cfg.enable (
-    lib.mkMerge [
-      (lib.setAttrByPath (
-        if class == "homeManager" then
-          [
-            "home"
-            "packages"
-          ]
-        else
-          [
-            "environment"
-            "systemPackages"
-          ]
-      ) (optional cfg.cli.enable cfg.cli.package ++ optional cfg.desktop.enable cfg.desktop.package))
-
-      (lib.optionalAttrs (class == "nixos") {
-        nix.settings = mkIf cfg.binaryCache.enable {
-          substituters = [ binaryCache.url ];
-          trusted-public-keys = [ binaryCache.publicKey ];
-        };
-      })
-    ]
+    lib.setAttrByPath (
+      if class == "homeManager" then
+        [
+          "home"
+          "packages"
+        ]
+      else
+        [
+          "environment"
+          "systemPackages"
+        ]
+    ) (optional cfg.cli.enable cfg.cli.package ++ optional cfg.desktop.enable cfg.desktop.package)
   );
 }
