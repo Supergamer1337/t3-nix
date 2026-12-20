@@ -1,65 +1,81 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # t3-nix
 
-Stable and nightly [T3 Code](https://github.com/pingdotgg/t3code) for NixOS. A job checks upstream every hour and commits new releases here, and the packages are upstream's own Linux binaries patched to run under Nix. Run `nix flake update t3-nix` to update.
+[![CI](https://github.com/Supergamer1337/t3-nix/actions/workflows/ci.yml/badge.svg)](https://github.com/Supergamer1337/t3-nix/actions/workflows/ci.yml)
+[![Update](https://github.com/Supergamer1337/t3-nix/actions/workflows/update.yml/badge.svg)](https://github.com/Supergamer1337/t3-nix/actions/workflows/update.yml)
 
-## Packages
+Nix flake for [T3 Code](https://t3.codes) (stable and nightly), repackaged from [upstream Linux releases](https://github.com/pingdotgg/t3code/releases) and updated hourly. Supports `x86_64-linux` and `aarch64-linux`.
 
-| Package | Description |
-| --- | --- |
-| `t3code` | Stable `t3` CLI and server (`default`). |
-| `t3code-desktop` | Stable `t3code-desktop` app. |
-| `t3code-nightly` | Nightly `t3` CLI and server. |
-| `t3code-desktop-nightly` | Nightly `t3code-desktop` app. |
+## Try it
 
-Try the stable CLI without installing it using `nix run github:Supergamer1337/t3-nix`, or run any other package with `nix run github:Supergamer1337/t3-nix#<package>`. The flake also provides `overlays.default`, which adds all four packages to `pkgs`.
+```sh
+nix run github:Supergamer1337/t3-nix                # stable CLI (t3)
+nix run github:Supergamer1337/t3-nix#t3code-desktop # stable desktop
+nix run github:Supergamer1337/t3-nix#t3code-nightly # nightly CLI
+```
 
-## Module
+## Flake setup
 
-Add the flake to your NixOS configuration, import `t3-nix.nixosModules.default`, and enable `programs.t3code`.
+Add `t3-nix` to your `flake.nix` inputs:
 
 ```nix
-{
-  inputs.t3-nix = {
-    url = "github:Supergamer1337/t3-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+inputs.t3-nix = {
+  url = "github:Supergamer1337/t3-nix";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
 
-  outputs = { nixpkgs, t3-nix, ... }: {
-    nixosConfigurations.my-machine = nixpkgs.lib.nixosSystem {
-      modules = [
-        t3-nix.nixosModules.default
-        {
-          programs.t3code = {
-            enable = true;
-            channel = "nightly";
-          };
-        }
-      ];
-    };
+### NixOS / Home Manager
+
+Import `t3-nix.nixosModules.default` (or `t3-nix.homeModules.default`):
+
+```nix
+{ inputs, pkgs, ... }:
+{
+  imports = [ inputs.t3-nix.nixosModules.default ];
+
+  programs.t3code = {
+    enable = true;
+    # channel = "nightly";
+    # providerPackages = with pkgs; [ codex claude-code ];
   };
 }
 ```
 
+Options under `programs.t3code`:
+
 | Option | Default | Description |
 | --- | --- | --- |
-| `programs.t3code.enable` | `false` | Install T3 Code. |
-| `programs.t3code.channel` | `"stable"` | Release channel, either `"stable"` or `"nightly"`. |
-| `programs.t3code.cli.enable` | `true` | Install the `t3` CLI and server. |
-| `programs.t3code.cli.package` | per channel | Package providing `t3`. |
-| `programs.t3code.desktop.enable` | `true` | Install the `t3code-desktop` app. |
-| `programs.t3code.desktop.package` | per channel | Package providing the desktop app. |
-| `programs.t3code.previewBrowser.enable` | `true` | Bundle the headless browser for page previews. |
-| `programs.t3code.providerPackages` | `[ ]` | Extra packages placed on T3 Code's `PATH`, such as agent CLIs. |
+| `enable` | `false` | Install T3 Code |
+| `channel` | `"stable"` | `"stable"` or `"nightly"` |
+| `cli.enable` | `true` | Install the `t3` CLI and server |
+| `cli.package` | per `channel` | Override the CLI package |
+| `desktop.enable` | `true` | Install `t3code-desktop` |
+| `desktop.package` | per `channel` | Override the desktop package |
+| `previewBrowser.enable` | `true` | Bundle headless Chromium for page previews |
+| `providerPackages` | `[ ]` | Extra packages on T3 Code's `PATH` (e.g. agent CLIs) |
 
-The same module is available for home-manager as `t3-nix.homeModules.default` with the same options, installing into `home.packages`.
+Setting `cli.package` or `desktop.package` overrides `channel`, `previewBrowser.enable`, and `providerPackages` for that package.
 
-## Good to know
+### Overlay / packages
 
-- **One channel per machine.** Stable and nightly both provide `t3` and `t3code-desktop`, so install one channel per machine.
-- **Custom package overrides.** Setting `cli.package` or `desktop.package` overrides the module's default package, so `channel`, `previewBrowser.enable`, and `providerPackages` no longer apply to it.
-- **Agent CLIs on `PATH`.** T3 Code looks for agent CLIs such as `codex` and `claude` on `PATH`. List their packages in `providerPackages` to make them available to T3 Code.
-- **Preview browser.** On startup, the wrappers symlink the bundled headless browser into `${T3CODE_HOME:-~/.t3}/tools/chrome-headless-shell/<platform>/<version>` so T3 Code skips downloading a binary that requires `nix-ld`. A real directory already at that path stays untouched. If you disable `previewBrowser.enable`, page previews require `programs.nix-ld`.
-- **Wrapper defaults.** The wrappers default `T3CODE_TELEMETRY_ENABLED` to `false`, and on the desktop app they also default `T3CODE_DISABLE_AUTO_UPDATE` to `true` so updates go through Nix. Any values you set in your environment take precedence.
-- **Linux only and local builds.** Only `x86_64-linux` and `aarch64-linux` are supported. There is no binary cache, so packages build locally, though builds are quick because they only unpack and patch existing binaries.
+Apply `t3-nix.overlays.default` or pull directly from `t3-nix.packages.${system}`:
+
+```nix
+nixpkgs.overlays = [ inputs.t3-nix.overlays.default ];
+environment.systemPackages = [ pkgs.t3code pkgs.t3code-desktop ];
+```
+
+| Package | Channel | Binary |
+| --- | --- | --- |
+| `t3code` (`default`) | stable | `t3` |
+| `t3code-desktop` | stable | `t3code-desktop` |
+| `t3code-nightly` | nightly | `t3` |
+| `t3code-desktop-nightly` | nightly | `t3code-desktop` |
+
+Both channels expose the same binaries, so install only one channel at a time.
+
+## Notes
+
+- Update with `nix flake update t3-nix`. There is no binary cache, though local builds are fast (unpack + `autoPatchelf` on upstream binaries).
+- Page previews symlink the bundled headless Chromium into `${T3CODE_HOME:-~/.t3}/tools/chrome-headless-shell` at startup so `nix-ld` is not required (`previewBrowser.enable = false` disables this).
+- Wrappers default `T3CODE_TELEMETRY_ENABLED=false` and (on desktop) `T3CODE_DISABLE_AUTO_UPDATE=true`; setting either in your environment takes precedence.
