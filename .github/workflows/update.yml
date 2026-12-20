@@ -17,12 +17,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  update:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    outputs:
+      attrs: ${{ steps.plan.outputs.attrs }}
+      summary: ${{ steps.sources.outputs.summary }}
     steps:
       - uses: actions/checkout@v7
 
@@ -61,19 +64,77 @@ jobs:
         if: steps.plan.outputs.update-lock == 'true'
         run: nix flake update
 
-      - name: Build
+      - name: Evaluate all systems
         if: steps.plan.outputs.attrs != ''
+        run: nix flake check --no-build --all-systems
+
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.attrs != ''
+        with:
+          name: update
+          path: |
+            sources.json
+            flake.lock
+          retention-days: 1
+
+  # Build and cache every system before committing, so the new version is in the cache when it lands
+  build:
+    needs: plan
+    if: needs.plan.outputs.attrs != ''
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: update
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ github.token }}
+
+      - uses: cachix/cachix-action@v18
+        with:
+          name: t3-nix
+          skipPush: true
+
+      - name: Build
         env:
-          ATTRS: ${{ steps.plan.outputs.attrs }}
+          ATTRS: ${{ needs.plan.outputs.attrs }}
         run: |
           read -ra attrs <<<"$ATTRS"
-          nix flake check --no-build --all-systems
           nix build --print-build-logs --no-link "${attrs[@]}"
 
-      - name: Commit and push
-        if: steps.plan.outputs.attrs != ''
+      - name: Push to Cachix
+        if: env.CACHIX_AUTH_TOKEN != ''
         env:
-          SUMMARY: ${{ steps.sources.outputs.summary }}
+          ATTRS: ${{ needs.plan.outputs.attrs }}
+        run: |
+          read -ra attrs <<<"$ATTRS"
+          scripts/cache-push.sh "${attrs[@]}"
+
+  commit:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: update
+
+      - name: Commit and push
+        env:
+          SUMMARY: ${{ needs.plan.outputs.summary }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

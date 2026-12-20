@@ -1,4 +1,8 @@
-{ sources }:
+{
+  sources,
+  packages,
+  binaryCache,
+}:
 class:
 
 {
@@ -20,7 +24,13 @@ let
     ;
 
   cfg = config.programs.t3code;
-  t3 = import ../pkgs { inherit pkgs sources; };
+  inherit (pkgs.stdenv.hostPlatform) system;
+
+  t3 =
+    if cfg.pinnedNixpkgs then
+      packages.${system} or (throw "programs.t3code: t3-nix has no packages for ${system}")
+    else
+      import ../pkgs { inherit pkgs sources; };
 
   pick =
     name:
@@ -87,6 +97,16 @@ in
       '';
     };
 
+    pinnedNixpkgs = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether to use the packages t3-nix builds against its own pinned nixpkgs, which its binary
+        cache serves. Set to false to build them locally against this configuration's `pkgs`, so that
+        its overlays and nixpkgs config apply.
+      '';
+    };
+
     providerPackages = mkOption {
       type = types.listOf types.package;
       default = [ ];
@@ -95,18 +115,41 @@ in
     };
   };
 
+  # Home Manager can only write nix.conf when nix.package is set, and the daemon ignores
+  # substituters from untrusted users, so only the NixOS module offers this
+  options.programs.t3code.binaryCache = lib.optionalAttrs (class == "nixos") {
+    enable = mkOption {
+      type = types.bool;
+      default = cfg.pinnedNixpkgs;
+      defaultText = literalExpression "config.programs.t3code.pinnedNixpkgs";
+      description = ''
+        Whether to add the t3-nix binary cache to `nix.settings`. Nix reads it from the rebuild after
+        the one that adds it.
+      '';
+    };
+  };
+
   config = mkIf cfg.enable (
-    lib.setAttrByPath (
-      if class == "homeManager" then
-        [
-          "home"
-          "packages"
-        ]
-      else
-        [
-          "environment"
-          "systemPackages"
-        ]
-    ) (optional cfg.cli.enable cfg.cli.package ++ optional cfg.desktop.enable cfg.desktop.package)
+    lib.mkMerge [
+      (lib.setAttrByPath (
+        if class == "homeManager" then
+          [
+            "home"
+            "packages"
+          ]
+        else
+          [
+            "environment"
+            "systemPackages"
+          ]
+      ) (optional cfg.cli.enable cfg.cli.package ++ optional cfg.desktop.enable cfg.desktop.package))
+
+      (lib.optionalAttrs (class == "nixos") {
+        nix.settings = mkIf cfg.binaryCache.enable {
+          substituters = [ binaryCache.url ];
+          trusted-public-keys = [ binaryCache.publicKey ];
+        };
+      })
+    ]
   );
 }
