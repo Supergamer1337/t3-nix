@@ -198,6 +198,8 @@ stdenvNoCC.mkDerivation {
   '';
 
   # T3CODE_DESKTOP_LAUNCHER_PATH makes the t3code:// handler the app registers start this wrapper
+  # ENVFS_RESOLVE_ALWAYS makes envfs show /bin/bash to stat, which T3 Code calls on a script's
+  # interpreter before spawning it
   preFixup = ''
     makeShellWrapper ${unwrapped}/libexec/t3code-desktop/t3code "$out/bin/t3code-desktop" \
       "''${gappsWrapperArgs[@]}" \
@@ -206,6 +208,7 @@ stdenvNoCC.mkDerivation {
         lib.optionalString (providerPackages != [ ]) "--prefix PATH : ${lib.makeBinPath providerPackages}"
       } \
       --set-default T3CODE_TELEMETRY_ENABLED false \
+      --set-default ENVFS_RESOLVE_ALWAYS 1 \
       --set-default T3CODE_DISABLE_AUTO_UPDATE true \
       --set-default T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code-desktop" \
       --suffix PATH : ${lib.makeBinPath [ xdg-utils ]}
