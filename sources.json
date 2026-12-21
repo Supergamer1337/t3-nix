@@ -36,38 +36,38 @@
     }
   },
   "nightly": {
-    "version": "0.1.18-nightly.20261221.6574",
-    "tag": "v0.1.18-nightly.20261221.6574",
-    "published": "2026-12-21T11:50:18Z",
+    "version": "0.1.18-nightly.20261221.6587",
+    "tag": "v0.1.18-nightly.20261221.6587",
+    "published": "2026-12-21T18:26:36Z",
     "cli": {
       "x86_64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6574/t3-0.1.18-nightly.20261221.6574-linux-x64.tar.gz",
-        "sha256": "54618c0c0792ca3fd9bab1ae8e08385e8641f0852bb8902070d2ffb3b9ccee73"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6587/t3-0.1.18-nightly.20261221.6587-linux-x64.tar.gz",
+        "sha256": "13fb615bc77590e072089157e19210fbcd435c7dd559644d6486003236c06347"
       },
       "aarch64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6574/t3-0.1.18-nightly.20261221.6574-linux-arm64.tar.gz",
-        "sha256": "da88aed7d7d22d901a301b28d9e515c5ab9d7d1d473683833533fafd9ff23481"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6587/t3-0.1.18-nightly.20261221.6587-linux-arm64.tar.gz",
+        "sha256": "5d51bce62ea0e9f9a5c7a4398f0c2906c9f917f6b93d0cd78d12cd6844e5eebe"
       }
     },
     "desktop": {
       "x86_64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6574/T3-Code-0.1.18-nightly.20261221.6574-amd64.deb",
-        "sha256": "d09769d77472f5fcc48d1eeae4d3817fd587f0799c55915339385e10390f3094"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6587/T3-Code-0.1.18-nightly.20261221.6587-amd64.deb",
+        "sha256": "35557be42a3757c4523d6da661c9932001594e80d53dacfb912e0622e3d12b8a"
       },
       "aarch64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6574/T3-Code-0.1.18-nightly.20261221.6574-arm64.deb",
-        "sha256": "f17ecf2159914a935d3a2dfe8a161005b014d2f85d2a109e6522ae7a1b5f49fb"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261221.6587/T3-Code-0.1.18-nightly.20261221.6587-arm64.deb",
+        "sha256": "ecfb7a4f4665ed882848ece621f0582359d13ec30b70edea52bed1c871b1f20f"
       }
     },
     "previewBrowser": {
-      "version": "158.0.8127.88",
+      "version": "159.0.8154.112",
       "x86_64-linux": {
-        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux64/chrome-headless-shell-linux64.zip",
-        "sha256": "63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b"
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip",
+        "sha256": "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802"
       },
       "aarch64-linux": {
-        "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux-arm64/chrome-headless-shell-linux-arm64.zip",
-        "sha256": "9f89b7ef6574e4bbf6ddda9f17f1fab5626e93d6f7d852653232d0d3554df975"
+        "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux-arm64/chrome-headless-shell-linux-arm64.zip",
+        "sha256": "c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00"
       }
     }
   }
