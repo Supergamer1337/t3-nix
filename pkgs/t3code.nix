@@ -114,7 +114,8 @@ stdenvNoCC.mkDerivation {
       ${
         lib.optionalString (providerPackages != [ ]) "--prefix PATH : ${lib.makeBinPath providerPackages}"
       } \
-      --set-default T3CODE_TELEMETRY_ENABLED false
+      --set-default T3CODE_TELEMETRY_ENABLED false \
+      --set-default ENVFS_RESOLVE_ALWAYS 1
 
     runHook postInstall
   '';
