@@ -95,4 +95,5 @@ nix.settings = {
 - Update with `nix flake update t3-nix`.
 - Page previews symlink the bundled headless Chromium into `${T3CODE_HOME:-~/.t3}/tools/chrome-headless-shell` at startup so `nix-ld` is not required (`previewBrowser.enable = false` disables this).
 - Wrappers default `T3CODE_TELEMETRY_ENABLED=false` and (on desktop) `T3CODE_DISABLE_AUTO_UPDATE=true`. Setting either in your environment takes precedence.
+- T3 Code normally stops fetching its [model manifest](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/model-manifest.json) when its "Provider update checks" setting (`enableProviderUpdateChecks`) is off, so new models may not appear. These packages are patched to always fetch it from GitHub, so you can turn off update checks and still get new models. The description in T3 Code's settings still shows the upstream behavior.
 - Wrappers also default `ENVFS_RESOLVE_ALWAYS=1`, so on systems using [envfs](https://github.com/Mic92/envfs) T3 Code can start scripts whose interpreter is a path like `/bin/bash`.

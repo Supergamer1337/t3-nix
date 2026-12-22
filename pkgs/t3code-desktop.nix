@@ -161,6 +161,8 @@ let
       # autoPatchelf cannot satisfy the musl builds of native addons and Node never loads them
       find "$app/resources" -name '*musl*' -prune -exec rm -rf {} +
 
+      bash ${../scripts/patch-model-manifest.sh} "$app/resources/app.asar"
+
       mkdir -p "$out/share"
       cp -r usr/share/icons usr/share/applications "$out/share/"
       if [[ -d usr/share/metainfo ]]; then cp -r usr/share/metainfo "$out/share/"; fi

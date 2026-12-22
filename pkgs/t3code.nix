@@ -62,6 +62,8 @@ let
       # autoPatchelf cannot satisfy the musl builds of native addons and Node never loads them
       find "$out/libexec/t3code/node_modules" -name '*musl*' -prune -exec rm -rf {} +
 
+      bash ${../scripts/patch-model-manifest.sh} "$out/libexec/t3code/t3"
+
       runHook postInstall
     '';
 
