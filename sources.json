@@ -36,27 +36,27 @@
     }
   },
   "nightly": {
-    "version": "0.1.18-nightly.20261223.6701",
-    "tag": "v0.1.18-nightly.20261223.6701",
-    "published": "2026-12-24T00:05:24Z",
+    "version": "0.1.18-nightly.20261224.6720",
+    "tag": "v0.1.18-nightly.20261224.6720",
+    "published": "2026-12-24T07:27:10Z",
     "cli": {
       "x86_64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261223.6701/t3-0.1.18-nightly.20261223.6701-linux-x64.tar.gz",
-        "sha256": "287ea69eeed27f6c0273b358b6b46c3d741318a022eaaf6e6e8df9fcb9803b60"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261224.6720/t3-0.1.18-nightly.20261224.6720-linux-x64.tar.gz",
+        "sha256": "d8a3db9c39b58e31be0d3dbc3199195443204e34c056786de7dc1fef7d846bc9"
       },
       "aarch64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261223.6701/t3-0.1.18-nightly.20261223.6701-linux-arm64.tar.gz",
-        "sha256": "00ab455a1324433069e6cd084615d07f93bc66a91a7b26ecf00270d2de1a9862"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261224.6720/t3-0.1.18-nightly.20261224.6720-linux-arm64.tar.gz",
+        "sha256": "8e800cf49d16d3fc3e2c566480d4942981aac18474836b08386d437ae6817f18"
       }
     },
     "desktop": {
       "x86_64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261223.6701/T3-Code-0.1.18-nightly.20261223.6701-amd64.deb",
-        "sha256": "5d078ccfbe6fac001fad1e6a84d72c0a3910599e0584aab3387715db4cebf444"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261224.6720/T3-Code-0.1.18-nightly.20261224.6720-amd64.deb",
+        "sha256": "1c560c9517dff8720271835263520542122e250a03c3c67ce581a1206ded5d07"
       },
       "aarch64-linux": {
-        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261223.6701/T3-Code-0.1.18-nightly.20261223.6701-arm64.deb",
-        "sha256": "0256479c3ef56424a012c54e8c6242f901d25d8878c0a2d2c472374d787893e5"
+        "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18-nightly.20261224.6720/T3-Code-0.1.18-nightly.20261224.6720-arm64.deb",
+        "sha256": "278528fbdfe82055fda49d0e4b4922361e9b2d8e12009826707eeb67091d4142"
       }
     },
     "previewBrowser": {
